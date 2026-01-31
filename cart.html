@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cart - Foodie</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+    <header>
+        <div class="container">
+            <a href="../index.html" class="logo">Foodie</a>
+            <div class="nav-actions">
+                <button onclick="toggleTheme()" class="btn"><i class="fas fa-moon"></i></button>
+                <a href="cart.html" class="cart-icon">
+                    <i class="fas fa-shopping-cart"></i>
+                    <span class="cart-badge cart-count">0</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <h2 style="margin-top: 30px;">Your Cart</h2>
+        
+        <div class="cart-layout" id="cart-content">
+            <!-- Cart Items and Summary will be rendered here -->
+        </div>
+
+        <div id="empty-cart" style="display: none; text-align: center; padding: 100px 0;">
+            <i class="fas fa-shopping-basket" style="font-size: 4rem; color: var(--border-color); margin-bottom: 20px;"></i>
+            <h3>Your cart is empty</h3>
+            <p>Go to menu and add some delicious food!</p>
+            <a href="menu.html" class="btn btn-primary" style="display: inline-block; margin-top: 20px;">Browse Menu</a>
+        </div>
+    </main>
+
+    <script src="../assets/js/storage.js"></script>
+    <script src="../assets/js/main.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', renderCart);
+        window.addEventListener('cartUpdated', renderCart);
+
+        function renderCart() {
+            const cart = Storage.getCart();
+            const content = document.getElementById('cart-content');
+            const empty = document.getElementById('empty-cart');
+
+            if (cart.length === 0) {
+                content.style.display = 'none';
+                empty.style.display = 'block';
+                return;
+            }
+
+            content.style.display = 'grid';
+            empty.style.display = 'none';
+
+            let subtotal = 0;
+            const itemsHtml = cart.map(item => {
+                subtotal += item.price * item.quantity;
+                return `
+                    <div class="cart-item">
+                        <img src="${item.image}" class="cart-item-img" alt="${item.name}">
+                        <div class="cart-item-info">
+                            <h4>${item.name}</h4>
+                            <p class="price">₹${item.price}</p>
+                        </div>
+                        <div class="cart-item-controls">
+                            <button class="quantity-btn" onclick="updateQty(${item.id}, -1)">-</button>
+                            <span>${item.quantity}</span>
+                            <button class="quantity-btn" onclick="updateQty(${item.id}, 1)">+</button>
+                            <button class="btn" style="color: var(--danger)" onclick="removeItem(${item.id})">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const tax = Math.round(subtotal * 0.05);
+            const delivery = 40;
+            const total = subtotal + tax + delivery;
+
+            content.innerHTML = `
+                <div class="cart-items">
+                    ${itemsHtml}
+                </div>
+                <div class="cart-summary">
+                    <h3>Order Summary</h3>
+                    <div class="summary-row" style="margin-top: 20px;">
+                        <span>Subtotal</span>
+                        <span>₹${subtotal}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Tax (5%)</span>
+                        <span>₹${tax}</span>
+                    </div>
+                    <div class="summary-row">
+                        <span>Delivery Fee</span>
+                        <span>₹${delivery}</span>
+                    </div>
+                    <div class="summary-row summary-total">
+                        <span>Total</span>
+                        <span>₹${total}</span>
+                    </div>
+                    <button class="btn btn-primary" style="width: 100%; margin-top: 20px;" onclick="window.location.href='checkout.html'">
+                        Proceed to Checkout
+                    </button>
+                </div>
+            `;
+        }
+
+        function updateQty(id, delta) {
+            Storage.updateQuantity(id, delta);
+        }
+
+        function removeItem(id) {
+            Storage.removeFromCart(id);
+            showToast('Item removed from cart', 'danger');
+        }
+    </script>
+</body>
+</html>
